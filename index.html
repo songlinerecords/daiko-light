@@ -184,44 +184,6 @@
     .preset-btn:active { transform: scale(0.96); }
     .preset-btn .emoji { font-size: 1.15rem; }
 
-    /* Voice button */
-    .voice-btn {
-      width: 100%;
-      padding: 15px 16px;
-      border-radius: 16px;
-      border: 1px solid rgba(56, 189, 248, 0.45);
-      background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(99, 102, 241, 0.2));
-      color: #e0f2fe;
-      font-size: 1rem;
-      font-weight: 700;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      transition: all 0.2s;
-    }
-    .voice-btn:active { transform: scale(0.98); }
-    .voice-btn.listening {
-      background: linear-gradient(135deg, rgba(244, 63, 94, 0.35), rgba(245, 158, 11, 0.25));
-      border-color: rgba(244, 63, 94, 0.7);
-      color: #ffe4e6;
-      animation: pulse 1.2s infinite;
-    }
-
-    @keyframes pulse {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.45); }
-      50% { box-shadow: 0 0 0 10px rgba(244, 63, 94, 0); }
-    }
-
-    .voice-hint {
-      font-size: 0.75rem;
-      color: var(--muted);
-      text-align: center;
-      margin-top: 8px;
-      min-height: 1.1em;
-    }
-
     /* Sliders */
     .slider-block {
       margin-bottom: 16px;
@@ -416,15 +378,6 @@
 
     <div class="warning-banner" id="compatBanner"></div>
 
-    <!-- 音声操作 -->
-    <div class="card">
-      <button class="voice-btn" id="voiceBtn" type="button">
-        <span>🎤</span>
-        <span id="voiceBtnLabel">音声で操作する</span>
-      </button>
-      <div class="voice-hint" id="voiceHint">例：「電気消して」「全灯」「暖色」「白く」「明るく」「暗く」「常夜灯」</div>
-    </div>
-
     <!-- メイン電源 & プリセット -->
     <div class="card">
       <div class="power-grid">
@@ -534,7 +487,7 @@
       </div>
     </details>
 
-    <footer>DAIKO BLE Remote v1.0.0</footer>
+    <footer>DAIKO BLE Remote v1.0.1</footer>
   </div>
 
   <div class="toast" id="toast"></div>
@@ -572,9 +525,6 @@
       brightnessVal: document.getElementById("brightnessVal"),
       warmthSlider: document.getElementById("warmthSlider"),
       warmthVal: document.getElementById("warmthVal"),
-      voiceBtn: document.getElementById("voiceBtn"),
-      voiceBtnLabel: document.getElementById("voiceBtnLabel"),
-      voiceHint: document.getElementById("voiceHint"),
       settingsCard: document.getElementById("settingsCard"),
       sidInput: document.getElementById("sidInput"),
       prefixInput: document.getElementById("prefixInput"),
@@ -942,81 +892,6 @@
       el.settingsCard.open = false;
       showToast("設定を保存しました");
     });
-
-    // Voice control (Web Speech API)
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    let recognition = null;
-    let isListening = false;
-
-    function handleVoicePhrase(text) {
-      const t = text.replace(/\s+/g, "");
-      el.voiceHint.textContent = "認識：「" + text + "」";
-
-      if (/(消して|けして|オフ|消灯|切って|きって)/.test(t)) {
-        runAction("off");
-      } else if (/(保安灯|常夜灯|豆電球|豆球|ナイト)/.test(t)) {
-        runAction("night");
-      } else if (/(全灯|ぜんとう|最大|マックス|全開)/.test(t)) {
-        runAction("full");
-      } else if (/(暖色|だんしょく|電球|オレンジ|暖かく|あたたかく|リラックス|くつろぎ)/.test(t)) {
-        runAction("warm");
-      } else if (/(白色|はくしょく|白く|しろく|昼光色|作業|勉強)/.test(t)) {
-        runAction("white");
-      } else if (/(明るく|あかるく)/.test(t)) {
-        runAction("set", { brightness: Math.min(100, lightState.brightness + 25), warmth: lightState.warmth });
-      } else if (/(暗く|くらく|弱く)/.test(t)) {
-        runAction("set", { brightness: Math.max(5, lightState.brightness - 25), warmth: lightState.warmth });
-      } else if (/(30分|三十分)/.test(t)) {
-        runAction("timer", { mode: "30" });
-      } else if (/(60分|六十分|1時間|一時間)/.test(t)) {
-        runAction("timer", { mode: "60" });
-      } else if (/(点けて|つけて|オン|点灯)/.test(t)) {
-        runAction("on");
-      } else {
-        showToast("認識「" + text + "」は未対応です");
-      }
-    }
-
-    if (SpeechRecognition) {
-      recognition = new SpeechRecognition();
-      recognition.lang = "ja-JP";
-      recognition.interimResults = false;
-      recognition.maxAlternatives = 1;
-
-      recognition.onstart = () => {
-        isListening = true;
-        el.voiceBtn.classList.add("listening");
-        el.voiceBtnLabel.textContent = "聞き取り中... 話してください";
-      };
-      recognition.onend = () => {
-        isListening = false;
-        el.voiceBtn.classList.remove("listening");
-        el.voiceBtnLabel.textContent = "音声で操作する";
-      };
-      recognition.onerror = (ev) => {
-        showToast("音声認識エラー: " + ev.error);
-      };
-      recognition.onresult = (ev) => {
-        const transcript = ev.results[0][0].transcript;
-        handleVoicePhrase(transcript);
-      };
-
-      el.voiceBtn.addEventListener("click", () => {
-        if (isListening) {
-          recognition.stop();
-        } else {
-          try {
-            recognition.start();
-          } catch (e) {
-            showToast("マイク起動に失敗しました");
-          }
-        }
-      });
-    } else {
-      el.voiceBtn.disabled = true;
-      el.voiceBtn.style.opacity = "0.5";
-      el.voiceBtnLabel.textContent = "このブラウザは音声認識非対応です";
-    }
 
     // Compatibility check
     if (!navigator.bluetooth) {
