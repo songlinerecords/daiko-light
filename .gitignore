@@ -1,0 +1,10 @@
+.venv/
+sid.txt
+state.json
+*.apk
+__pycache__/
+.DS_Store
+probe.py
+monitor.py
+test_*.py
+scan_sid.py
