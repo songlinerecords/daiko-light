@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>DAIKO ライトリモコン</title>
+  <link rel="manifest" href="./manifest.json">
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #162033;
+      --surface-2: #1e293b;
+      --border: rgba(148, 163, 184, 0.16);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.16);
+      --warm: #f59e0b;
+      --warm-soft: rgba(245, 158, 11, 0.16);
+      --danger: #f43f5e;
+      --success: #22c55e;
+      --radius: 18px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      justify-content: center;
+      padding: 16px 14px 40px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 2px;
+    }
+
+    .title-group h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #64748b;
+      transition: background 0.2s;
+    }
+    .dot.connected { background: var(--success); box-shadow: 0 0 8px var(--success); }
+    .dot.busy { background: var(--warm); }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .icon-btn:active { transform: scale(0.96); }
+    .icon-btn.primary {
+      background: var(--accent-soft);
+      border-color: rgba(56, 189, 248, 0.45);
+      color: #bae6fd;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+
+    .card-title {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin: 0 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Main power row */
+    .power-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .big-btn {
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 12px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      color: var(--text);
+      background: var(--surface-2);
+      transition: transform 0.1s, border-color 0.2s, background 0.2s;
+    }
+    .big-btn:active { transform: scale(0.97); }
+    .big-btn .emoji { font-size: 1.5rem; line-height: 1; }
+    .big-btn .sub { font-size: 0.72rem; font-weight: 500; color: var(--muted); }
+
+    .big-btn.full {
+      background: linear-gradient(145deg, rgba(250, 204, 21, 0.22), rgba(56, 189, 248, 0.18));
+      border-color: rgba(250, 204, 21, 0.4);
+    }
+    .big-btn.off {
+      background: linear-gradient(145deg, rgba(51, 65, 85, 0.7), rgba(15, 23, 42, 0.8));
+      border-color: rgba(148, 163, 184, 0.25);
+    }
+
+    /* Preset buttons */
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .preset-btn {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 14px;
+      padding: 11px 6px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .preset-btn:active { transform: scale(0.96); }
+    .preset-btn .emoji { font-size: 1.15rem; }
+
+    /* Voice button */
+    .voice-btn {
+      width: 100%;
+      padding: 15px 16px;
+      border-radius: 16px;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(99, 102, 241, 0.2));
+      color: #e0f2fe;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      transition: all 0.2s;
+    }
+    .voice-btn:active { transform: scale(0.98); }
+    .voice-btn.listening {
+      background: linear-gradient(135deg, rgba(244, 63, 94, 0.35), rgba(245, 158, 11, 0.25));
+      border-color: rgba(244, 63, 94, 0.7);
+      color: #ffe4e6;
+      animation: pulse 1.2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.45); }
+      50% { box-shadow: 0 0 0 10px rgba(244, 63, 94, 0); }
+    }
+
+    .voice-hint {
+      font-size: 0.75rem;
+      color: var(--muted);
+      text-align: center;
+      margin-top: 8px;
+      min-height: 1.1em;
+    }
+
+    /* Sliders */
+    .slider-block {
+      margin-bottom: 16px;
+    }
+    .slider-block:last-child { margin-bottom: 0; }
+
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+    .slider-val {
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.85rem;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      height: 36px;
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    #brightnessSlider::-webkit-slider-runnable-track {
+      background: linear-gradient(90deg, #1e293b 0%, #94a3b8 50%, #fef08a 100%);
+    }
+
+    #warmthSlider::-webkit-slider-runnable-track {
+      background: linear-gradient(90deg, #bae6fd 0%, #f8fafc 50%, #fb923c 100%);
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2px solid #0f172a;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+      margin-top: -9px;
+    }
+
+    .slider-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* Timer & Favorites */
+    .row-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .mini-btn {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 10px 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+    }
+    .mini-btn:active { transform: scale(0.96); }
+    .mini-btn .sub {
+      display: block;
+      font-size: 0.7rem;
+      color: var(--muted);
+      font-weight: 400;
+      margin-top: 2px;
+    }
+
+    /* Settings collapsible */
+    details.settings-card summary {
+      list-style: none;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    details.settings-card summary::-webkit-details-marker { display: none; }
+
+    .settings-body {
+      margin-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .field input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.95rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .save-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: #f8fafc;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      max-width: 90vw;
+      text-align: center;
+      z-index: 100;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .warning-banner {
+      background: var(--warm-soft);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fde68a;
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 0.82rem;
+      line-height: 1.5;
+      display: none;
+    }
+
+    footer {
+      text-align: center;
+      font-size: 0.72rem;
+      color: #475569;
+      margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="title-group">
+        <h1>DAIKO ライトリモコン</h1>
+        <div class="status-pill">
+          <span class="dot" id="statusDot"></span>
+          <span id="statusText">未接続（ボタンを押すと接続）</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="icon-btn primary" id="connectBtn" type="button">接続</button>
+      </div>
+    </header>
+
+    <div class="warning-banner" id="compatBanner"></div>
+
+    <!-- 音声操作 -->
+    <div class="card">
+      <button class="voice-btn" id="voiceBtn" type="button">
+        <span>🎤</span>
+        <span id="voiceBtnLabel">音声で操作する</span>
+      </button>
+      <div class="voice-hint" id="voiceHint">例：「電気消して」「全灯」「暖色」「白く」「明るく」「暗く」「常夜灯」</div>
+    </div>
+
+    <!-- メイン電源 & プリセット -->
+    <div class="card">
+      <div class="power-grid">
+        <button class="big-btn full" type="button" data-action="full">
+          <span class="emoji">☀️</span>
+          <span>全灯</span>
+          <span class="sub">100%・昼白色</span>
+        </button>
+        <button class="big-btn off" type="button" data-action="off">
+          <span class="emoji">🌙</span>
+          <span>消灯</span>
+          <span class="sub">OFF</span>
+        </button>
+      </div>
+
+      <div class="preset-grid">
+        <button class="preset-btn" type="button" data-action="white">
+          <span class="emoji">💡</span>
+          <span>白色</span>
+        </button>
+        <button class="preset-btn" type="button" data-action="warm">
+          <span class="emoji">🕯️</span>
+          <span>暖色</span>
+        </button>
+        <button class="preset-btn" type="button" data-action="dim">
+          <span class="emoji">🌆</span>
+          <span>暗め</span>
+        </button>
+        <button class="preset-btn" type="button" data-action="night">
+          <span class="emoji">✨</span>
+          <span>保安灯</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 明るさ・色温度スライダー -->
+    <div class="card">
+      <div class="slider-block">
+        <div class="slider-head">
+          <span>明るさ</span>
+          <span class="slider-val" id="brightnessVal">100%</span>
+        </div>
+        <input type="range" id="brightnessSlider" min="0" max="100" step="1" value="100">
+        <div class="slider-labels">
+          <span>暗い (5%)</span>
+          <span>明るい (100%)</span>
+        </div>
+      </div>
+
+      <div class="slider-block">
+        <div class="slider-head">
+          <span>光の色</span>
+          <span class="slider-val" id="warmthVal">昼白色</span>
+        </div>
+        <input type="range" id="warmthSlider" min="0" max="100" step="1" value="50">
+        <div class="slider-labels">
+          <span>昼光色（白）</span>
+          <span>昼白色</span>
+          <span>電球色（暖）</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- お気に入りシーン -->
+    <div class="card">
+      <div class="card-title">
+        <span>お気に入り（長押しで今の明るさ・色を保存）</span>
+      </div>
+      <div class="row-3" id="favGrid">
+        <button class="mini-btn" type="button" data-fav="0">シーン1<span class="sub" id="favSub0">未保存</span></button>
+        <button class="mini-btn" type="button" data-fav="1">シーン2<span class="sub" id="favSub1">未保存</span></button>
+        <button class="mini-btn" type="button" data-fav="2">シーン3<span class="sub" id="favSub2">未保存</span></button>
+      </div>
+    </div>
+
+    <!-- おやすみタイマー -->
+    <div class="card">
+      <div class="card-title">
+        <span>おやすみタイマー</span>
+      </div>
+      <div class="row-3">
+        <button class="mini-btn" type="button" data-timer="30">30分後OFF</button>
+        <button class="mini-btn" type="button" data-timer="60">60分後OFF</button>
+        <button class="mini-btn" type="button" data-timer="off">解除</button>
+      </div>
+    </div>
+
+    <!-- 設定 -->
+    <details class="card settings-card" id="settingsCard">
+      <summary>
+        <span>⚙️ 初期設定（セキュリティコード）</span>
+        <span id="sidBadge" style="font-size:0.75rem;">未設定</span>
+      </summary>
+      <div class="settings-body">
+        <div class="field">
+          <label for="sidInput">5桁セキュリティコード（端末内にのみ保存）</label>
+          <input id="sidInput" type="text" maxlength="5" autocomplete="off" placeholder="例: 0123A">
+        </div>
+        <div class="field">
+          <label for="prefixInput">照明のBluetooth名（先頭文字）</label>
+          <input id="prefixInput" type="text" autocomplete="off" value="DAIKO">
+        </div>
+        <div class="save-row">
+          <button class="icon-btn primary" id="saveSettingsBtn" type="button" style="flex:1;justify-content:center;">設定を保存</button>
+          <button class="icon-btn" id="disconnectBtn" type="button">切断</button>
+        </div>
+      </div>
+    </details>
+
+    <footer>DAIKO BLE Remote v1.0.0</footer>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const SERVICE_UUID = 0xffb0;
+    const CHAR_WRITE_UUID = 0xffb2;
+
+    const STORAGE_KEYS = {
+      sid: "daiko_ble_sid",
+      prefix: "daiko_ble_prefix",
+      state: "daiko_ble_state",
+      favs: "daiko_ble_favs"
+    };
+
+    let bleDevice = null;
+    let bleServer = null;
+    let writeChar = null;
+    let isSending = false;
+    let pendingPacket = null;
+    let sliderTimer = null;
+    let toastTimer = null;
+
+    const defaultState = { on: true, brightness: 100, warmth: 50, night: 0 };
+    let lightState = loadJson(STORAGE_KEYS.state, defaultState);
+    let favorites = loadJson(STORAGE_KEYS.favs, [null, null, null]);
+
+    const el = {
+      statusDot: document.getElementById("statusDot"),
+      statusText: document.getElementById("statusText"),
+      connectBtn: document.getElementById("connectBtn"),
+      disconnectBtn: document.getElementById("disconnectBtn"),
+      compatBanner: document.getElementById("compatBanner"),
+      brightnessSlider: document.getElementById("brightnessSlider"),
+      brightnessVal: document.getElementById("brightnessVal"),
+      warmthSlider: document.getElementById("warmthSlider"),
+      warmthVal: document.getElementById("warmthVal"),
+      voiceBtn: document.getElementById("voiceBtn"),
+      voiceBtnLabel: document.getElementById("voiceBtnLabel"),
+      voiceHint: document.getElementById("voiceHint"),
+      settingsCard: document.getElementById("settingsCard"),
+      sidInput: document.getElementById("sidInput"),
+      prefixInput: document.getElementById("prefixInput"),
+      sidBadge: document.getElementById("sidBadge"),
+      saveSettingsBtn: document.getElementById("saveSettingsBtn"),
+      toast: document.getElementById("toast")
+    };
+
+    function loadJson(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEYS.state, JSON.stringify(lightState));
+    }
+
+    function showToast(msg) {
+      el.toast.textContent = msg;
+      el.toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.toast.classList.remove("show"), 2200);
+    }
+
+    function setStatus(mode, text) {
+      el.statusDot.className = "dot" + (mode ? " " + mode : "");
+      el.statusText.textContent = text;
+    }
+
+    function getSid() {
+      return (localStorage.getItem(STORAGE_KEYS.sid) || "").trim();
+    }
+
+    function getPrefix() {
+      return (localStorage.getItem(STORAGE_KEYS.prefix) || "DAIKO").trim() || "DAIKO";
+    }
+
+    function refreshSettingsUI() {
+      const sid = getSid();
+      el.sidInput.value = sid;
+      el.prefixInput.value = getPrefix();
+      if (sid.length === 5) {
+        el.sidBadge.textContent = "設定済み (" + sid.slice(0, 2) + "***)";
+        el.sidBadge.style.color = "#4ade80";
+      } else {
+        el.sidBadge.textContent = "未設定（要入力）";
+        el.sidBadge.style.color = "#fbbf24";
+        el.settingsCard.open = true;
+      }
+    }
+
+    function warmthLabel(w) {
+      if (w <= 20) return "昼光色 (" + w + "%)";
+      if (w >= 80) return "電球色 (" + w + "%)";
+      if (w >= 42 && w <= 58) return "昼白色 (" + w + "%)";
+      return w < 50 ? "やや白色 (" + w + "%)" : "やや暖色 (" + w + "%)";
+    }
+
+    function syncSlidersFromState() {
+      el.brightnessSlider.value = lightState.brightness;
+      el.brightnessVal.textContent = lightState.brightness + "%";
+      el.warmthSlider.value = lightState.warmth;
+      el.warmthVal.textContent = warmthLabel(lightState.warmth);
+    }
+
+    function refreshFavUI() {
+      for (let i = 0; i < 3; i++) {
+        const sub = document.getElementById("favSub" + i);
+        const f = favorites[i];
+        if (f) {
+          sub.textContent = "明" + f.brightness + "% / 暖" + f.warmth + "%";
+        } else {
+          sub.textContent = "未保存";
+        }
+      }
+    }
+
+    // Protocol conversion (matches DAIKO DCL-38577 20-byte protocol)
+    function pctToLight(pct) {
+      const p = Math.max(0, Math.min(100, Number(pct)));
+      return Math.round(230 - (p / 100) * 217);
+    }
+
+    function pctToColor(pct) {
+      const p = Math.max(0, Math.min(100, Number(pct)));
+      return Math.round(13 + (p / 100) * 217);
+    }
+
+    function buildPacket(ctrl, color, light, sub = 0, timerBits = 0) {
+      const sid = getSid();
+      if (sid.length !== 5) {
+        el.settingsCard.open = true;
+        throw new Error("先に初期設定で5桁のセキュリティコードを入力してください");
+      }
+      const now = new Date();
+      const buf = new Uint8Array(20);
+      for (let i = 0; i < 5; i++) {
+        buf[i] = sid.charCodeAt(i) & 0xff;
+      }
+      buf[5] = ctrl & 0xff;
+      buf[6] = color & 0xff;
+      buf[7] = light & 0xff;
+      buf[8] = sub & 0xff;
+      buf[9] = 0;
+      buf[10] = 0;
+      buf[11] = 0;
+      buf[12] = 0;
+      buf[13] = 0;
+      buf[14] = timerBits & 0xff;
+      buf[15] = now.getHours() & 0xff;
+      buf[16] = now.getMinutes() & 0xff;
+      buf[17] = 0;
+      buf[18] = 0;
+      buf[19] = 0;
+      return buf;
+    }
+
+    async function ensureConnected(forcePicker = false) {
+      if (!navigator.bluetooth) {
+        throw new Error("このブラウザはWeb Bluetooth非対応です（Android/MacのChromeで開いてください）");
+      }
+
+      if (!bleDevice || forcePicker) {
+        setStatus("busy", "照明を選択してください...");
+        bleDevice = await navigator.bluetooth.requestDevice({
+          filters: [{ namePrefix: getPrefix() }],
+          optionalServices: [SERVICE_UUID]
+        });
+        bleDevice.addEventListener("gattserverdisconnected", () => {
+          writeChar = null;
+          setStatus("", "待機中（操作時に自動再接続）");
+        });
+      }
+
+      if (!bleDevice.gatt.connected || !writeChar) {
+        setStatus("busy", "接続中...");
+        bleServer = await bleDevice.gatt.connect();
+        const service = await bleServer.getPrimaryService(SERVICE_UUID);
+        writeChar = await service.getCharacteristic(CHAR_WRITE_UUID);
+      }
+
+      setStatus("connected", "接続中：" + (bleDevice.name || "DAIKO"));
+      return writeChar;
+    }
+
+    async function sendPacket(pkt, toastMsg) {
+      if (isSending) {
+        pendingPacket = { pkt, toastMsg };
+        return;
+      }
+      isSending = true;
+      try {
+        const ch = await ensureConnected(false);
+        if (ch.writeValueWithResponse) {
+          await ch.writeValueWithResponse(pkt);
+        } else {
+          await ch.writeValue(pkt);
+        }
+        if (toastMsg) showToast(toastMsg);
+      } catch (err) {
+        // Retry once if GATT disconnected right before write
+        if (bleDevice && String(err).toLowerCase().includes("gatt")) {
+          try {
+            writeChar = null;
+            const ch = await ensureConnected(false);
+            if (ch.writeValueWithResponse) {
+              await ch.writeValueWithResponse(pkt);
+            } else {
+              await ch.writeValue(pkt);
+            }
+            if (toastMsg) showToast(toastMsg);
+            return;
+          } catch (retryErr) {
+            err = retryErr;
+          }
+        }
+        setStatus("", "未接続");
+        showToast("エラー: " + (err.message || err));
+      } finally {
+        isSending = false;
+        if (pendingPacket) {
+          const next = pendingPacket;
+          pendingPacket = null;
+          sendPacket(next.pkt, next.toastMsg);
+        }
+      }
+    }
+
+    async function runAction(action, opts = {}) {
+      try {
+        if (action === "off") {
+          const pkt = buildPacket(0xc0, 13, 255, 0);
+          lightState.on = false;
+          lightState.night = 0;
+          saveState();
+          await sendPacket(pkt, "消灯しました");
+        } else if (action === "full") {
+          const pkt = buildPacket(0xc0, 128, 13, 0);
+          lightState = { on: true, brightness: 100, warmth: 50, night: 0 };
+          saveState();
+          syncSlidersFromState();
+          await sendPacket(pkt, "全灯（100%・昼白色）");
+        } else if (action === "on") {
+          const pkt = buildPacket(0xc0, pctToColor(lightState.warmth), pctToLight(lightState.brightness), 0);
+          lightState.on = true;
+          lightState.night = 0;
+          saveState();
+          await sendPacket(pkt, "点灯しました");
+        } else if (action === "white") {
+          const pkt = buildPacket(0xc0, 13, 13, 0);
+          lightState = { on: true, brightness: 100, warmth: 0, night: 0 };
+          saveState();
+          syncSlidersFromState();
+          await sendPacket(pkt, "白色（100%）");
+        } else if (action === "warm") {
+          const pkt = buildPacket(0xc0, 230, pctToLight(70), 0);
+          lightState = { on: true, brightness: 70, warmth: 100, night: 0 };
+          saveState();
+          syncSlidersFromState();
+          await sendPacket(pkt, "暖色（70%）");
+        } else if (action === "dim") {
+          const pkt = buildPacket(0xc0, 230, 230, 0);
+          lightState = { on: true, brightness: 0, warmth: 100, night: 0 };
+          saveState();
+          syncSlidersFromState();
+          await sendPacket(pkt, "暗い（最低明るさ・最大暖色）");
+        } else if (action === "night") {
+          const level = opts.level || 1;
+          const pkt = buildPacket(0xc0, 13, 255, level);
+          lightState.on = false;
+          lightState.night = level;
+          saveState();
+          await sendPacket(pkt, "保安灯（最暗）");
+        } else if (action === "set") {
+          const b = Math.max(0, Math.min(100, Number(opts.brightness ?? lightState.brightness)));
+          const w = Math.max(0, Math.min(100, Number(opts.warmth ?? lightState.warmth)));
+          const pkt = buildPacket(0xc0, pctToColor(w), pctToLight(b), 0);
+          lightState = { on: true, brightness: b, warmth: w, night: 0 };
+          saveState();
+          syncSlidersFromState();
+          await sendPacket(pkt, opts.silent ? "" : ("明るさ " + b + "% / " + warmthLabel(w)));
+        } else if (action === "timer") {
+          const map = { "30": 0x02, "60": 0x04, "off": 0x01 };
+          const bits = map[opts.mode];
+          if (!bits) return;
+          const pkt = buildPacket(0x40, 0, 0, 0, bits);
+          const label = opts.mode === "off" ? "タイマー解除" : ("おやすみタイマー " + opts.mode + "分");
+          await sendPacket(pkt, label);
+        }
+      } catch (err) {
+        showToast(err.message || String(err));
+      }
+    }
+
+    // Button bindings
+    document.querySelectorAll("[data-action]").forEach((btn) => {
+      btn.addEventListener("click", () => runAction(btn.dataset.action));
+    });
+
+    document.querySelectorAll("[data-timer]").forEach((btn) => {
+      btn.addEventListener("click", () => runAction("timer", { mode: btn.dataset.timer }));
+    });
+
+    // Connect / Disconnect
+    el.connectBtn.addEventListener("click", async () => {
+      try {
+        await ensureConnected(true);
+        showToast("照明に接続しました");
+      } catch (err) {
+        if (!String(err).includes("cancelled")) {
+          showToast("接続エラー: " + (err.message || err));
+        }
+        setStatus("", "未接続");
+      }
+    });
+
+    el.disconnectBtn.addEventListener("click", () => {
+      if (bleDevice && bleDevice.gatt.connected) {
+        bleDevice.gatt.disconnect();
+      }
+      bleDevice = null;
+      writeChar = null;
+      setStatus("", "切断しました");
+      showToast("切断しました");
+    });
+
+    // Sliders (debounced send while dragging + final send on change)
+    function onSliderInput() {
+      const b = Number(el.brightnessSlider.value);
+      const w = Number(el.warmthSlider.value);
+      el.brightnessVal.textContent = b + "%";
+      el.warmthVal.textContent = warmthLabel(w);
+      clearTimeout(sliderTimer);
+      sliderTimer = setTimeout(() => {
+        runAction("set", { brightness: b, warmth: w, silent: true });
+      }, 140);
+    }
+
+    el.brightnessSlider.addEventListener("input", onSliderInput);
+    el.warmthSlider.addEventListener("input", onSliderInput);
+    el.brightnessSlider.addEventListener("change", () => {
+      clearTimeout(sliderTimer);
+      runAction("set", {
+        brightness: Number(el.brightnessSlider.value),
+        warmth: Number(el.warmthSlider.value)
+      });
+    });
+    el.warmthSlider.addEventListener("change", () => {
+      clearTimeout(sliderTimer);
+      runAction("set", {
+        brightness: Number(el.brightnessSlider.value),
+        warmth: Number(el.warmthSlider.value)
+      });
+    });
+
+    // Favorites (tap to recall, long-press to save)
+    document.querySelectorAll("[data-fav]").forEach((btn) => {
+      const idx = Number(btn.dataset.fav);
+      let pressTimer = null;
+      let longPressed = false;
+
+      const startPress = () => {
+        longPressed = false;
+        pressTimer = setTimeout(() => {
+          longPressed = true;
+          favorites[idx] = { brightness: lightState.brightness, warmth: lightState.warmth };
+          localStorage.setItem(STORAGE_KEYS.favs, JSON.stringify(favorites));
+          refreshFavUI();
+          showToast("シーン" + (idx + 1) + " に保存しました");
+        }, 650);
+      };
+
+      const cancelPress = () => clearTimeout(pressTimer);
+
+      btn.addEventListener("pointerdown", startPress);
+      btn.addEventListener("pointerup", cancelPress);
+      btn.addEventListener("pointerleave", cancelPress);
+      btn.addEventListener("pointercancel", cancelPress);
+      btn.addEventListener("click", () => {
+        if (longPressed) return;
+        const f = favorites[idx];
+        if (!f) {
+          showToast("長押しで現在の明るさ・色を保存できます");
+          return;
+        }
+        runAction("set", { brightness: f.brightness, warmth: f.warmth });
+      });
+    });
+
+    // Settings save
+    el.saveSettingsBtn.addEventListener("click", () => {
+      const sid = el.sidInput.value.trim();
+      const prefix = el.prefixInput.value.trim() || "DAIKO";
+      if (sid.length !== 5) {
+        showToast("セキュリティコードは5文字で入力してください");
+        return;
+      }
+      localStorage.setItem(STORAGE_KEYS.sid, sid);
+      localStorage.setItem(STORAGE_KEYS.prefix, prefix);
+      refreshSettingsUI();
+      el.settingsCard.open = false;
+      showToast("設定を保存しました");
+    });
+
+    // Voice control (Web Speech API)
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition = null;
+    let isListening = false;
+
+    function handleVoicePhrase(text) {
+      const t = text.replace(/\s+/g, "");
+      el.voiceHint.textContent = "認識：「" + text + "」";
+
+      if (/(消して|けして|オフ|消灯|切って|きって)/.test(t)) {
+        runAction("off");
+      } else if (/(保安灯|常夜灯|豆電球|豆球|ナイト)/.test(t)) {
+        runAction("night");
+      } else if (/(全灯|ぜんとう|最大|マックス|全開)/.test(t)) {
+        runAction("full");
+      } else if (/(暖色|だんしょく|電球|オレンジ|暖かく|あたたかく|リラックス|くつろぎ)/.test(t)) {
+        runAction("warm");
+      } else if (/(白色|はくしょく|白く|しろく|昼光色|作業|勉強)/.test(t)) {
+        runAction("white");
+      } else if (/(明るく|あかるく)/.test(t)) {
+        runAction("set", { brightness: Math.min(100, lightState.brightness + 25), warmth: lightState.warmth });
+      } else if (/(暗く|くらく|弱く)/.test(t)) {
+        runAction("set", { brightness: Math.max(5, lightState.brightness - 25), warmth: lightState.warmth });
+      } else if (/(30分|三十分)/.test(t)) {
+        runAction("timer", { mode: "30" });
+      } else if (/(60分|六十分|1時間|一時間)/.test(t)) {
+        runAction("timer", { mode: "60" });
+      } else if (/(点けて|つけて|オン|点灯)/.test(t)) {
+        runAction("on");
+      } else {
+        showToast("認識「" + text + "」は未対応です");
+      }
+    }
+
+    if (SpeechRecognition) {
+      recognition = new SpeechRecognition();
+      recognition.lang = "ja-JP";
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+
+      recognition.onstart = () => {
+        isListening = true;
+        el.voiceBtn.classList.add("listening");
+        el.voiceBtnLabel.textContent = "聞き取り中... 話してください";
+      };
+      recognition.onend = () => {
+        isListening = false;
+        el.voiceBtn.classList.remove("listening");
+        el.voiceBtnLabel.textContent = "音声で操作する";
+      };
+      recognition.onerror = (ev) => {
+        showToast("音声認識エラー: " + ev.error);
+      };
+      recognition.onresult = (ev) => {
+        const transcript = ev.results[0][0].transcript;
+        handleVoicePhrase(transcript);
+      };
+
+      el.voiceBtn.addEventListener("click", () => {
+        if (isListening) {
+          recognition.stop();
+        } else {
+          try {
+            recognition.start();
+          } catch (e) {
+            showToast("マイク起動に失敗しました");
+          }
+        }
+      });
+    } else {
+      el.voiceBtn.disabled = true;
+      el.voiceBtn.style.opacity = "0.5";
+      el.voiceBtnLabel.textContent = "このブラウザは音声認識非対応です";
+    }
+
+    // Compatibility check
+    if (!navigator.bluetooth) {
+      el.compatBanner.style.display = "block";
+      el.compatBanner.textContent = "このブラウザは Web Bluetooth に対応していません。Android または Mac の Google Chrome（HTTPS または localhost）で開いてください。";
+    }
+
+    refreshSettingsUI();
+    syncSlidersFromState();
+    refreshFavUI();
+  </script>
+</body>
+</html>
