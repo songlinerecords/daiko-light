@@ -8,6 +8,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>DAIKO ライトリモコン</title>
   <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
   <style>
     :root {
       --bg: #0b1120;
@@ -372,6 +374,7 @@
         </div>
       </div>
       <div class="header-actions">
+        <button class="icon-btn" id="installBtn" type="button" style="display:none;">アプリ追加</button>
         <button class="icon-btn primary" id="connectBtn" type="button">接続</button>
       </div>
     </header>
@@ -487,7 +490,7 @@
       </div>
     </details>
 
-    <footer>DAIKO BLE Remote v1.0.1</footer>
+    <footer>DAIKO BLE Remote v1.1.0</footer>
   </div>
 
   <div class="toast" id="toast"></div>
@@ -519,6 +522,7 @@
       statusDot: document.getElementById("statusDot"),
       statusText: document.getElementById("statusText"),
       connectBtn: document.getElementById("connectBtn"),
+      installBtn: document.getElementById("installBtn"),
       disconnectBtn: document.getElementById("disconnectBtn"),
       compatBanner: document.getElementById("compatBanner"),
       brightnessSlider: document.getElementById("brightnessSlider"),
@@ -902,6 +906,33 @@
     refreshSettingsUI();
     syncSlidersFromState();
     refreshFavUI();
+
+    // PWA Service Worker & install prompt
+    let deferredInstallPrompt = null;
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      el.installBtn.style.display = "inline-flex";
+    });
+    el.installBtn.addEventListener("click", async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      const choice = await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      el.installBtn.style.display = "none";
+      if (choice && choice.outcome === "accepted") {
+        showToast("アプリを追加しました");
+      }
+    });
+    window.addEventListener("appinstalled", () => {
+      el.installBtn.style.display = "none";
+      deferredInstallPrompt = null;
+    });
   </script>
 </body>
 </html>
