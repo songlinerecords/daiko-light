@@ -879,7 +879,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:gravity="center"
-                android:text="DAIKO BLE Remote Android v1.0.0"
+                android:text="まだともる Android v1.1.0（大光電機 Bluetooth照明用・非公式）"
                 android:textColor="@color/text_footer"
                 android:textSize="11.5sp" />
         </LinearLayout>

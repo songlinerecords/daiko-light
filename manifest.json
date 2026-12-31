@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "DAIKO ライトリモコン",
-  "short_name": "ライトリモコン",
-  "description": "DAIKO Bluetooth シーリングライト（DCL-38577）用リモコン",
+  "name": "まだともる（大光電機 Bluetooth照明用 非公式リモコン）",
+  "short_name": "まだともる",
+  "description": "公式アプリの配信が終わっても、照明はまだ灯る。大光電機（DAIKO）Bluetooth対応シーリングライト（DCL-38577等）用の非公式Webリモコン",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

@@ -96,7 +96,7 @@ class MainActivity : AppCompatActivity() {
         refreshSavedDeviceUi()
         syncSlidersFromState()
         refreshFavUi()
-        binding.footerVersion.text = "DAIKO BLE Remote Android v${BuildConfig.VERSION_NAME}"
+        binding.footerVersion.text = "まだともる Android v${BuildConfig.VERSION_NAME}（大光電機 Bluetooth照明用・非公式）"
     }
 
     override fun onResume() {

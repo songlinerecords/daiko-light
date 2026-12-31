@@ -1,19 +1,21 @@
-# DAIKO ライトリモコン 仕様書（SPEC.md）
+# まだともる 仕様書（SPEC.md）
 
 最終更新：2026-12-31  
-公開 Web アプリ（PWA）：`v1.1.1` / Android ネイティブアプリ：`v1.0.1`（`versionCode: 2`）
+公開 Web アプリ（PWA）：`v1.2.0` / Android ネイティブアプリ：`v1.1.0`（`versionCode: 3`）
 
 ---
 
 ## 1. 概要
-大光電機（DAIKO）製の Bluetooth（BLE）対応シーリングライトを、配信終了済みの公式アプリなしで操作するための **非公式・個人制作ツール** です。
+**「公式アプリの配信が終わっても、照明はまだ灯る。」**
 
-本リポジトリには以下の2つを収録しています。
+大光電機（DAIKO）製の Bluetooth（BLE）対応シーリングライトを、配信終了済みの公式アプリなしで操作するための **非公式・個人制作ツール「まだともる」** です。
 
-1. **公開 Web アプリ（PWA）**：`v1.1.1`（ルート直下の `index.html` 等）
+本リポジトリには以下の2つを収録しています（リポジトリ名 `songlinerecords/daiko-light`・公開 URL・Android パッケージ名 `jp.songlinerecords.daikolight` は互換性維持のため固定）。
+
+1. **公開 Web アプリ（PWA）**：`v1.2.0`（ルート直下の `index.html` 等）
    - 公開 URL：https://songlinerecords.github.io/daiko-light/
    - Android / Mac の Google Chrome（Web Bluetooth API）から、インストール不要で直接操作可能。
-2. **Android ネイティブアプリ（ソースコード）**：`v1.0.1`（`android/` ディレクトリ）
+2. **Android ネイティブアプリ（ソースコード）**：`v1.1.0`（`android/` ディレクトリ）
    - 照明の MAC アドレスと 5桁セキュリティコードを端末内に直接保持し、アプリを開き直した後や Bluetooth オフ→オン後・無操作自動切断後も、デバイス選び直しなしで **1タップ高速自動再接続・操作** が可能。
    - 照明のペアリングモード電波から 5桁セキュリティコードを自動取得する機能を搭載。
    - ビルド済み APK の一般配布は行わず、ソースコードと仕様書を公開しています（開発環境があれば `./gradlew assembleDebug` でビルド可能）。
@@ -89,7 +91,7 @@
 
 ---
 
-## 3. 公開 Web アプリ（PWA）仕様（`v1.1.1`）
+## 3. 公開 Web アプリ（PWA）仕様（`v1.2.0`）
 
 ### 3.1 ファイル構成
 - ビルド不要の静的構成（HTML / CSS / JS を `index.html` 1枚に完結）
@@ -107,12 +109,12 @@
 
 ---
 
-## 4. Android ネイティブアプリ仕様（`v1.0.1`）
+## 4. Android ネイティブアプリ仕様（`v1.1.0`）
 
 ### 4.1 基本構成・動作要件
 - ディレクトリ：`android/`
 - パッケージ名：`jp.songlinerecords.daikolight`
-- アプリ表示名：`ライトリモコン`（ヘッダー表示：`DAIKO ライトリモコン`）
+- アプリ表示名：`まだともる`（ヘッダー表示：`まだともる`）
 - 技術構成：Kotlin / Android View（ViewBinding）/ Kotlin Coroutines / 標準 Android BLE API（`BluetoothGatt` / `BluetoothLeScanner`）
 - SDK 要件：`minSdk 26`（Android 8.0 以上）/ `compileSdk 34` / `targetSdk 34` / JDK 17 / Gradle Wrapper `8.10.2`
 - 権限：
