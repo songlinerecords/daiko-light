@@ -1,0 +1,25 @@
+{
+ "公開してよい種類": [
+  ".html",
+  ".png",
+  ".md",
+  ".json",
+  ".js",
+  ".kt",
+  ".kts",
+  ".xml",
+  ".properties",
+  ".pro"
+ ],
+ "公開してよいファイル名": [
+  ".gitignore",
+  "gradlew",
+  "gradlew.bat",
+  "gradle-wrapper.jar"
+ ],
+ "変換する関数": [
+  "esc"
+ ],
+ "前からある外部の部品": {},
+ "公開してよい鍵": {}
+}
